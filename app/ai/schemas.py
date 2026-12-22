@@ -54,7 +54,7 @@ class AgentReply(BaseModel):
     )
     issue: Issue | None = Field(
         default=None,
-        description="Fill in when the user reports a helpdesk problem or access request",
+        description="Fill in ONLY when the user reports an actual fault, lockout, forgotten password, or access/software request. MUST be null for policy, eligibility, or general how-to questions (e.g. asking whether something is allowed).",
     )
 
 
