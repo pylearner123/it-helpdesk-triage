@@ -16,5 +16,29 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://helpdesk:helpdesk_dev@db:5432/helpdesk
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  poller:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://helpdesk:helpdesk_dev@db:5432/helpdesk
+    command: ["python", "-m", "app.poller"]
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

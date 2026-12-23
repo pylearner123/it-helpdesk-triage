@@ -1,0 +1,15 @@
+.git
+.github
+.env
+.env.example
+.venv
+__pycache__
+*.pyc
+credentials.json
+node_modules
+dashboard/node_modules
+dashboard/dist
+tests
+evals
+playground
+README.md
