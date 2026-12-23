@@ -1,17 +1,11 @@
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
-
 from app.config import settings
-
-
 def connect() -> psycopg.Connection:
     return psycopg.connect(settings.database_url, autocommit=True, row_factory=dict_row)
-
-
 def start_event(gmail_message_id: str, stale_minutes: int = 10) -> dict | None:
     """Claim a message, retrying failed rows or reclaiming stale 'processing' claims (Fix #1).
-
     Returns None when already processed, skipped, or actively processing within stale_minutes.
     """
     with connect() as conn:
@@ -33,8 +27,6 @@ def start_event(gmail_message_id: str, stale_minutes: int = 10) -> dict | None:
             """,
             (gmail_message_id, stale_minutes),
         ).fetchone()
-
-
 def finish_event(event_id: int, status: str, result: dict) -> None:
     with connect() as conn:
         conn.execute(
@@ -45,16 +37,12 @@ def finish_event(event_id: int, status: str, result: dict) -> None:
             """,
             (status, Jsonb(result), event_id),
         )
-
-
 def fail_event(event_id: int, error: str) -> None:
     with connect() as conn:
         conn.execute(
             "update events set status = 'failed', error = %s where id = %s",
             (error, event_id),
         )
-
-
 def upsert_ticket(gmail_thread_id: str, customer_email: str, subject: str) -> int:
     with connect() as conn:
         row = conn.execute(
@@ -67,8 +55,6 @@ def upsert_ticket(gmail_thread_id: str, customer_email: str, subject: str) -> in
             (gmail_thread_id, customer_email, subject),
         ).fetchone()
         return row["id"]
-
-
 def update_ticket(
     ticket_id: int,
     status: str,
@@ -87,8 +73,18 @@ def update_ticket(
             """,
             (status, category, proposed_action, ticket_id),
         )
-
-
+def update_ticket_approval(ticket_id: int, approval_status: str) -> dict | None:
+    """Record a human approval decision without executing any external action."""
+    with connect() as conn:
+        return conn.execute(
+            """
+            update tickets
+            set approval_status = %s, updated_at = now()
+            where id = %s
+            returning *
+            """,
+            (approval_status, ticket_id),
+        ).fetchone()
 def save_message(
     ticket_id: int, gmail_message_id: str, direction: str, from_address: str, body: str
 ) -> None:
@@ -101,19 +97,44 @@ def save_message(
             """,
             (ticket_id, gmail_message_id, direction, from_address, body),
         )
-
-
 def list_sections() -> list[str]:
     with connect() as conn:
         rows = conn.execute(
             "select distinct section from knowledge_base order by section"
         ).fetchall()
         return [row["section"] for row in rows]
-
-
 def get_section(section: str) -> list[dict]:
     with connect() as conn:
         return conn.execute(
             "select title, content from knowledge_base where section = %s order by id",
             (section,),
         ).fetchall()
+def list_events(limit: int = 100) -> list[dict]:
+    with connect() as conn:
+        return conn.execute(
+            "select * from events order by id desc limit %s", (limit,)
+        ).fetchall()
+def list_tickets(limit: int = 100) -> list[dict]:
+    with connect() as conn:
+        return conn.execute(
+            "select * from tickets order by updated_at desc limit %s", (limit,)
+        ).fetchall()
+def list_messages(ticket_id: int) -> list[dict]:
+    with connect() as conn:
+        return conn.execute(
+            "select * from messages where ticket_id = %s order by id", (ticket_id,)
+        ).fetchall()
+def list_knowledge_base() -> list[dict]:
+    with connect() as conn:
+        return conn.execute(
+            "select * from knowledge_base order by section, id"
+        ).fetchall()
+def update_knowledge_base_entry(entry_id: int, title: str, content: str) -> dict | None:
+    with connect() as conn:
+        return conn.execute(
+            """
+            update knowledge_base set title = %s, content = %s, updated_at = now()
+            where id = %s returning *
+            """,
+            (title, content, entry_id),
+        ).fetchone()
