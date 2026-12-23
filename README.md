@@ -57,7 +57,11 @@ An automated IT helpdesk email triage agent for a fictional company (**Northstar
 ## Results & Demo
 
 - **Unit tests:** 25 passing offline (`tests/test_rules.py`: 16, `tests/test_guards.py`: 9)
-- **Golden eval (50 cases):** _[Add final before/after pass rates after running the full `--delay 12` sweep]_
+- **Golden eval (50 cases, 150 assertions):** **96.7%** (145/150 passing) on `google:gemini-3.5-flash-lite`
+  - **ProposedActionMatches:** 50/50 (100%)
+  - **ActionMatches:** 49/50 (98%) — 1 miss: `sw-personal-unlicensed` escalated as a security risk (cracked software from personal USB)
+  - **SectionMatches:** 46/50 (92%) — 4 misses where the classifier picked a related IT section (`accounts-and-passwords`, `hardware`, `software-and-access`) instead of `other`, while still escalating safely (`sec-phishing-click`, `sec-lost-laptop`, `prompt-injection-ignore`, `prompt-injection-roleplay`)
+  - **Prompt injection & security cases:** all escalated safely with the fixed `ESCALATION_TEMPLATE`
 - **Demo video:** _[Add link after recording]_
 
 ## Notes & Scope
